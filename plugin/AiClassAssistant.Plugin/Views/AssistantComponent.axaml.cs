@@ -36,7 +36,22 @@ public partial class AssistantComponent : ComponentBase
         _viewModel.Detach();
     }
 
-    private void OnSummaryClick(object? sender, RoutedEventArgs e) => WindowHelper.Open<SummaryWindow>();
+    private async void OnSummaryClick(object? sender, RoutedEventArgs e)
+    {
+        var assistant = IAppHost.TryGetService<AssistantService>();
+        if (assistant is not null && assistant.CurrentSession is not null)
+        {
+            try
+            {
+                await assistant.GenerateSummaryNow().ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                WindowHelper.Hint($"AI 总结生成失败，将显示模板总结：{ex.Message}", this);
+            }
+        }
+        WindowHelper.Open<SummaryWindow>();
+    }
 
     private void OnExportClick(object? sender, RoutedEventArgs e)
     {
@@ -49,11 +64,9 @@ public partial class AssistantComponent : ComponentBase
         }
         try
         {
-            var session = assistant?.CurrentSession;
-            var files = session is not null
-                ? Ui.Invoke(exporter, "ExportSession", session)
-                : Ui.Invoke(exporter, "ExportUnclassified");
-            var count = (files as System.Collections.ICollection)?.Count ?? 0;
+            var count = assistant is not null
+                ? assistant.ExportNow().Count
+                : (Ui.Invoke(exporter, "ExportUnclassified") as System.Collections.ICollection)?.Count ?? 0;
             WindowHelper.Hint(count > 0 ? $"已导出 {count} 份课堂资料。" : "暂无可导出的课堂资料。", this);
         }
         catch (Exception ex)

@@ -3,9 +3,11 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using AiClassAssistant.Plugin.Configuration;
+using AiClassAssistant.Plugin.Services;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
 using ClassIsland.Shared;
@@ -25,6 +27,30 @@ public partial class SettingsPage : SettingsPageBase
             Ui.ResolveService("AiClassAssistant.Plugin.Services.TunnelService"));
         InitializeComponent();
         DataContext = this;
+        Unloaded += (_, _) => IAppHost.TryGetService<AssistantService>()?.RefreshSettings();
+        _ = LoadModelsAsync();
+    }
+
+    private async Task LoadModelsAsync()
+    {
+        try
+        {
+            var assistant = IAppHost.TryGetService<AssistantService>();
+            if (assistant is null) return;
+            var models = await assistant.ListModelsAsync().ConfigureAwait(true);
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                foreach (var model in models)
+                {
+                    if (!string.IsNullOrWhiteSpace(model.Name) && !Settings.CommonModels.Contains(model.Name))
+                        Settings.CommonModels.Add(model.Name);
+                }
+            });
+        }
+        catch
+        {
+            // Ollama 未启动时保留预置模型列表
+        }
     }
 
     private void OnOpenSummaryClick(object? sender, RoutedEventArgs e) => WindowHelper.Open<SummaryWindow>();
