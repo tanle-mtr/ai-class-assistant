@@ -119,6 +119,12 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
     /// <summary>当前活动会话（无课则为 null）。</summary>
     public Session? CurrentSession => _sessions.CurrentSession;
 
+    /// <summary>
+    /// 最近一次生成成功的总结文档。SummaryWindow 优先读它，
+    /// 避免「生成总结」按钮产出的 AI 结果只进导出文件、窗口却显示模板兜底内容。
+    /// </summary>
+    public SummaryDoc? LastSummary { get; private set; }
+
     /// <summary>当前课表状态。</summary>
     public LessonState State => _sessions.State;
 
@@ -363,6 +369,7 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
         try
         {
             SummaryDoc doc = await _pipeline.GenerateAsync(session, ct).ConfigureAwait(false);
+            LastSummary = doc;
             _exporter.ExportSession(session, doc);
             return doc;
         }
@@ -370,6 +377,7 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
         {
             _logger.LogWarning(ex, "[AI课堂助手] 总结生成失败，改用模板兜底");
             SummaryDoc fallback = _pipeline.GenerateFallback(session);
+            LastSummary = fallback;
             _exporter.ExportSession(session, fallback);
             return fallback;
         }
@@ -541,6 +549,7 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
                 SummaryDoc doc = await _pipeline.GenerateAsync(session, cts.Token).ConfigureAwait(false);
+                LastSummary = doc;
                 IReadOnlyList<string> files = _exporter.ExportSession(session, doc);
                 _exporter.Cleanup();
                 _logger.LogInformation(

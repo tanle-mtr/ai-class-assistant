@@ -581,16 +581,21 @@ public sealed class SummaryViewModel : INotifyPropertyChanged
     {
         var assistant = Ui.ResolveService("AiClassAssistant.Plugin.Services.AssistantService");
         var session = Ui.Get(assistant, "CurrentSession");
-        var pipeline = Ui.ResolveService("AiClassAssistant.Plugin.Services.SummaryPipeline");
-        object? doc = null;
-        if (pipeline is not null)
+        // 优先显示刚由「生成总结」按钮产出的 AI 文档；没有才用模板兜底，
+        // 否则用户点生成看到的仍是模板内容，AI 结果只进了导出文件。
+        object? doc = Ui.Get(assistant, "LastSummary");
+        if (doc is null)
         {
-            var method = pipeline.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                .FirstOrDefault(m => m.Name == "GenerateFallback" && m.GetParameters().Length == 1);
-            if (method is not null)
+            var pipeline = Ui.ResolveService("AiClassAssistant.Plugin.Services.SummaryPipeline");
+            if (pipeline is not null)
             {
-                try { doc = method.Invoke(pipeline, new[] { session }); }
-                catch { doc = null; }
+                var method = pipeline.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                    .FirstOrDefault(m => m.Name == "GenerateFallback" && m.GetParameters().Length == 1);
+                if (method is not null)
+                {
+                    try { doc = method.Invoke(pipeline, new[] { session }); }
+                    catch { doc = null; }
+                }
             }
         }
 
