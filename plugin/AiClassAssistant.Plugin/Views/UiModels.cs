@@ -499,6 +499,16 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         {
             if (_tunnel is not null)
             {
+                // 先删除所有旧规则再写入：否则用户编辑规则时旧项会残留、越积越多。
+                foreach (var old in Ui.AsItems(Ui.Get(_tunnel, "Rules")) ?? Array.Empty<object>())
+                {
+                    var oldName = Ui.GetString(old, "", "Name");
+                    if (oldName.Length > 0)
+                    {
+                        Ui.Invoke(_tunnel, "RemoveRule", oldName);
+                    }
+                }
+
                 foreach (var line in (value ?? "").Split('\n'))
                 {
                     var text = line.Trim();
@@ -871,7 +881,11 @@ public sealed class CoursewareViewModel : INotifyPropertyChanged
             StatusText = "请先拖拽或选择要上传的课件。";
             return;
         }
-        var service = Ui.ResolveService("AiClassAssistant.Plugin.Services.CoursewareService");
+        // CoursewareService 未注册到 DI（由 AssistantService 内部 new），
+        // 必须先从 AssistantService.Courseware 取，否则上传永远显示"服务尚未就绪"。
+        var assistant = Ui.ResolveService("AiClassAssistant.Plugin.Services.AssistantService");
+        var service = Ui.Get(assistant, "Courseware")
+                      ?? Ui.ResolveService("AiClassAssistant.Plugin.Services.CoursewareService");
         if (service is null)
         {
             StatusText = "课件已加入列表；上传服务尚未就绪，请稍后重试。";

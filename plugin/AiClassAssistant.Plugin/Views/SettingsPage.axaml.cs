@@ -22,9 +22,11 @@ public partial class SettingsPage : SettingsPageBase
 
     public SettingsPage()
     {
+        // TunnelService 未注册到 DI（由 AssistantService 内部 new），必须从它的属性取。
+        var assistant = IAppHost.TryGetService<AssistantService>();
         Settings = new SettingsViewModel(
             IAppHost.TryGetService<PluginSettings>(),
-            Ui.ResolveService("AiClassAssistant.Plugin.Services.TunnelService"));
+            Ui.Get(assistant, "Tunnel"));
         InitializeComponent();
         DataContext = this;
         Unloaded += (_, _) => IAppHost.TryGetService<AssistantService>()?.RefreshSettings();
@@ -98,7 +100,8 @@ public partial class SettingsPage : SettingsPageBase
             var path = files[0].TryGetLocalPath();
             if (path is null) return;
 
-            var textbook = Ui.ResolveService("AiClassAssistant.Plugin.Services.TextbookService");
+            // TextbookService 由 AssistantService 内部持有，未注册到 DI。
+            var textbook = Ui.Get(IAppHost.TryGetService<AssistantService>(), "Textbook");
             if (textbook is null)
             {
                 WindowHelper.Hint("教科书服务尚未就绪，文件已选择但未导入。", this);
@@ -122,7 +125,8 @@ public partial class SettingsPage : SettingsPageBase
 
     private void OnStartTunnelClick(object? sender, RoutedEventArgs e)
     {
-        var tunnel = Ui.ResolveService("AiClassAssistant.Plugin.Services.TunnelService");
+        var tunnel = Ui.Get(IAppHost.TryGetService<AssistantService>(), "Tunnel")
+                     ?? Ui.ResolveService("AiClassAssistant.Plugin.Services.TunnelService");
         if (tunnel is null)
         {
             WindowHelper.Hint("隧道服务尚未就绪，请稍后重试。", this);

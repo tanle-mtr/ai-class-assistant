@@ -164,7 +164,10 @@ public sealed class SessionManager : IDisposable
                 case LessonState.OnClass:
                     if (_session is { IsActive: true } && _observing)
                     {
-                        // 下一节课已经开始：上一节先收尾（观察窗口按当前采样判定）。
+                        // 下一节课已经开始（连堂）：观察窗口被新课打断。
+                        // 不能直接用 OvertimeDetected（此时窗口未结束仍为 false），
+                        // 必须按已采集的 tick 先做一次判定，否则连堂的拖堂永远判不出来。
+                        FinalizeOvertimeIfObserving(_session);
                         toEnd = _session;
                         overtime = _session.OvertimeDetected;
                         _session = null;
@@ -303,49 +306,22 @@ public sealed class SessionManager : IDisposable
                 _lastSeatSampleUtc = DateTime.UtcNow;
             }
 
-            if (_observing)
+        if (_observing)
+        {
+            SampleObservationTick();
+
+            int windowSeconds = Math.Max(1, _settings.OvertimeCheckSeconds);
+            if ((DateTime.UtcNow - _breakStartUtc).TotalSeconds >= windowSeconds)
             {
-                double screenRatio = 0.0;
-                double seatedRatio = 0.0;
-                try
-                {
-                    _screen?.ForceSample();
-                    screenRatio = _screen?.ActivityRatio ?? 0.0;
-                }
-                catch
-                {
-                    // 屏幕采集失败按 0 处理。
-                }
-
-                try
-                {
-                    seatedRatio = _camera?.SeatedRatio ?? 0.0;
-                }
-                catch
-                {
-                    // 摄像头采集失败按 0 处理。
-                }
-
-                double screenThreshold = _settings.OvertimeScreenThreshold;
-                double seatedThreshold = _settings.OvertimeSeatedRatio;
-                _tickCount++;
-                if (screenRatio >= screenThreshold && seatedRatio >= seatedThreshold)
-                {
-                    _overtimeHits++;
-                }
-
-                int windowSeconds = Math.Max(1, _settings.OvertimeCheckSeconds);
-                if ((DateTime.UtcNow - _breakStartUtc).TotalSeconds >= windowSeconds)
-                {
-                    // 观察窗口结束后才写 OvertimeDetected，不能提前判定。
-                    active.OvertimeDetected = _tickCount > 0 && (double)_overtimeHits / _tickCount >= 0.5;
-                    overtime = active.OvertimeDetected;
-                    finalize = active;
-                    _session = null;
-                    _observing = false;
-                    sampleSeats = true;
-                }
+                // 观察窗口结束后才写 OvertimeDetected，不能提前判定。
+                FinalizeOvertimeIfObserving(active);
+                overtime = active.OvertimeDetected;
+                finalize = active;
+                _session = null;
+                _observing = false;
+                sampleSeats = true;
             }
+        }
         }
 
         if (sampleSeats)
@@ -357,6 +333,63 @@ public sealed class SessionManager : IDisposable
         {
             EndSessionSideEffects(finalize, overtime);
         }
+    }
+
+    /// <summary>
+    /// 在观察窗口内采样一次：强制屏幕采样 + 读就座率，累计命中数。
+    /// 供 Tick 与连堂强制收尾共用，保证判定口径一致。
+    /// </summary>
+    private void SampleObservationTick()
+    {
+        double screenRatio = 0.0;
+        double seatedRatio = 0.0;
+        try
+        {
+            _screen?.ForceSample();
+            screenRatio = _screen?.ActivityRatio ?? 0.0;
+        }
+        catch
+        {
+            // 屏幕采集失败按 0 处理。
+        }
+
+        try
+        {
+            seatedRatio = _camera?.SeatedRatio ?? 0.0;
+        }
+        catch
+        {
+            // 摄像头采集失败按 0 处理。
+        }
+
+        double screenThreshold = _settings.OvertimeScreenThreshold;
+        double seatedThreshold = _settings.OvertimeSeatedRatio;
+        _tickCount++;
+        if (screenRatio >= screenThreshold && seatedRatio >= seatedThreshold)
+        {
+            _overtimeHits++;
+        }
+    }
+
+    /// <summary>
+    /// 按当前已采集的 tick 判定拖堂并写入会话。用于观察窗口自然结束，
+    /// 以及连堂时被下一节课打断的强制收尾（避免采样数据丢失）。
+    /// </summary>
+    private void FinalizeOvertimeIfObserving(Session session)
+    {
+        if (!_observing)
+        {
+            return;
+        }
+
+        // 窗口被打断时先补采一次，让判定至少有样本。
+        if (_tickCount == 0)
+        {
+            SampleObservationTick();
+        }
+
+        session.OvertimeDetected = _tickCount > 0 && (double)_overtimeHits / _tickCount >= 0.5;
+        _observing = false;
     }
 
     public void Dispose()
