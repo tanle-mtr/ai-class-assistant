@@ -47,7 +47,9 @@ dotnet build plugin/AiClassAssistant.Plugin.sln -c Release -warnaserror
 插件入口 `Plugin.cs`（`[PluginEntrance] : PluginBase`），组件/设置页在 `Views/`，业务在 `Services/`。
 技能库 `Assets/skills/*.md` 放入新文件即可扩展。
 
-**验证边界**：本机没有 ClassIsland 程序本体，无法真机加载插件验证；CI 校验编译与 cipx 产出。
+**真机验证**：已在 ClassIsland 2.1.0.1 实际加载验证——插件识别、设置页注册、配置生成、AssistantService 启动、课堂总结窗口与课件上传窗口均正常。截图见 [`docs/screenshots-v4-real/`](docs/screenshots-v4-real/)。
+
+> 插件组件默认不会自动加入 ClassIsland 主界面布局，用户可在【主界面】设置中手动添加「AI 课堂助手」组件（首次使用需在插件页同意授权）。
 
 ## 隐私
 
