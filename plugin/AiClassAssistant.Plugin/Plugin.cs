@@ -26,6 +26,13 @@ public class Plugin : PluginBase
         Settings.PropertyChanged += (_, _) =>
             ConfigureFileHelper.SaveConfig(settingsPath, Settings);
 
+        // 升级用户可在设置页指定旧版 data/ 目录；插件部署在 ClassIsland 目录下，
+        // 自动探测通常找不到项目工作区的旧数据。必须在任何服务构造 LegacyData.Root 之前设置。
+        if (!string.IsNullOrWhiteSpace(Settings.LegacyDataRoot))
+        {
+            LegacyData.SetRoot(Settings.LegacyDataRoot);
+        }
+
         services.AddSingleton(Settings);
         services.AddSingleton<AssistantService>();
         services.AddSingleton<SessionManager>();

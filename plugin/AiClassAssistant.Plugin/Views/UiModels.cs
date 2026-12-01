@@ -527,6 +527,12 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         get => Ui.GetBool(_settings, false, "TunnelEnabled");
         set => Write(nameof(TunnelEnabled), value, "TunnelEnabled");
     }
+    /// <summary>旧版 data/ 目录，供升级用户手动指定以读取历史座位表/导出/配置。</summary>
+    public string LegacyDataRoot
+    {
+        get => Ui.GetString(_settings, "", "LegacyDataRoot");
+        set => Write(nameof(LegacyDataRoot), value, "LegacyDataRoot");
+    }
     public string VersionText => "AI 课堂助手 v4.0.0 · ClassIsland 插件版";
 }
 

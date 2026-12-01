@@ -195,6 +195,10 @@
                                FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource AiText2Brush}" />
                     <TextBlock Text="依赖本地 Ollama 提供 AI 能力；许可证：MIT。" FontSize="12"
                                Foreground="{DynamicResource AiText2Brush}" />
+                    <TextBlock Text="旧版数据目录（升级用户填写，用于读取历史座位表 / 导出 / 配置；留空则自动探测）："
+                               FontSize="12" Foreground="{DynamicResource AiText2Brush}" Margin="0,8,0,0" />
+                    <TextBox Height="32" FontSize="13" Text="{Binding Settings.LegacyDataRoot}"
+                             Watermark="例如：C:\Users\Administrator\WorkBuddy\AI课堂助手\data" />
                 </StackPanel>
             </Border>
 

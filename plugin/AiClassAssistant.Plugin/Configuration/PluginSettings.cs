@@ -210,6 +210,16 @@ public sealed class PluginSettings : INotifyPropertyChanged
     private string _teacherName = "";
     private int _screenAnalysisInterval = 30;
     private int _cameraIndex;
+    /// <summary>
+    /// 旧版 data/ 根目录（升级用户手动指定）。插件部署在 ClassIsland 目录下，
+    /// 自动探测找不到项目工作区的旧数据，需用户在设置页指定路径。
+    /// </summary>
+    private string _legacyDataRoot = "";
+    public string LegacyDataRoot
+    {
+        get => _legacyDataRoot;
+        set => Set(ref _legacyDataRoot, value ?? "", nameof(LegacyDataRoot));
+    }
 
     /// <summary>构造时尝试导入旧 data/config/config.json（只补默认值，不覆盖新配置）。</summary>
     public PluginSettings()
