@@ -1,0 +1,103 @@
+<ci:ComponentBase x:Class="AiClassAssistant.Plugin.Views.AssistantComponent"
+                  xmlns="https://github.com/avaloniaui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                  xmlns:ci="http://classisland.tech/schemas/xaml/core"
+                  mc:Ignorable="d"
+                  d:DesignWidth="360" d:DesignHeight="180"
+                  ClipToBounds="True"
+                  AttachedToVisualTree="OnAttached"
+                  DetachedFromVisualTree="OnDetached">
+
+    <ci:ComponentBase.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://AiClassAssistant.Plugin/Styles/Colors.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </ci:ComponentBase.Resources>
+
+    <!-- 效果图 01 的信息密度压缩进 ClassIsland 主界面组件 -->
+    <Border Margin="4"
+            Padding="12,10"
+            Background="{DynamicResource AiCardBrush}"
+            BorderBrush="{DynamicResource AiBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="12">
+
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto">
+
+            <!-- 标题栏 -->
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
+                <Border Grid.Column="0"
+                        Padding="8,2"
+                        Background="{DynamicResource AiSoftBrush}"
+                        CornerRadius="8"
+                        HorizontalAlignment="Left">
+                    <TextBlock Text="当前课程" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AiPrimaryBrush}" />
+                </Border>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource AiGreenBrush}"
+                             IsVisible="{Binding IsRecording}" />
+                    <TextBlock Text="{Binding HeaderStatus}" FontSize="11"
+                               Foreground="{DynamicResource AiText2Brush}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 课程主体 + 状态摘要 -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                <StackPanel Grid.Column="0" Orientation="Vertical" Spacing="2">
+                    <TextBlock Text="{Binding CurrentSubject}" FontSize="21" FontWeight="Bold"
+                               Foreground="{DynamicResource AiTextBrush}" />
+                    <TextBlock Text="{Binding CurrentClass}" FontSize="11"
+                               Foreground="{DynamicResource AiText2Brush}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="3"
+                            HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Right">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource AiAccentBrush}" />
+                        <TextBlock Text="{Binding AverageDbText}" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AiTextBrush}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding RecordText}" FontSize="11"
+                               Foreground="{DynamicResource AiText2Brush}" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 倒计时 + 进度 -->
+            <Grid Grid.Row="2" ColumnDefinitions="Auto,*" VerticalAlignment="Center" Margin="0,0,0,6">
+                <TextBlock Grid.Column="0" Text="{Binding CountdownText}" FontSize="12"
+                           Foreground="{DynamicResource AiPrimaryBrush}" VerticalAlignment="Center" />
+                <Border Grid.Column="1" Height="5" Margin="10,0,0,0" CornerRadius="3"
+                        ClipToBounds="True" Background="{DynamicResource AiSoftBrush}"
+                        VerticalAlignment="Center">
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}"
+                                 Foreground="{DynamicResource AiPrimaryBrush}"
+                                 Background="Transparent" />
+                </Border>
+            </Grid>
+
+            <!-- 快捷操作 -->
+            <Grid Grid.Row="3" ColumnDefinitions="1.4*,1*,0.8*">
+                <Button Grid.Column="0" x:Name="SummaryButton" Content="生成总结" Click="OnSummaryClick"
+                        Height="30" Margin="0,0,4,0" HorizontalAlignment="Stretch"
+                        Background="{DynamicResource AiPrimaryBrush}" Foreground="#FFFFFF"
+                        BorderBrush="{DynamicResource AiPrimaryBrush}" CornerRadius="8"
+                        FontSize="11" Cursor="Hand" />
+                <Button Grid.Column="1" x:Name="ExportButton" Content="导出课堂" Click="OnExportClick"
+                        Height="30" Margin="4,0,4,0" HorizontalAlignment="Stretch"
+                        Background="Transparent" Foreground="{DynamicResource AiPrimaryBrush}"
+                        BorderBrush="{DynamicResource AiPrimaryBrush}" BorderThickness="1" CornerRadius="8"
+                        FontSize="11" Cursor="Hand" />
+                <Button Grid.Column="2" x:Name="SettingsButton" Content="设置" Click="OnSettingsClick"
+                        Height="30" Margin="4,0,0,0" HorizontalAlignment="Stretch"
+                        Background="Transparent" Foreground="{DynamicResource AiText2Brush}"
+                        BorderBrush="{DynamicResource AiBorderBrush}" BorderThickness="1" CornerRadius="8"
+                        FontSize="11" Cursor="Hand" />
+            </Grid>
+
+        </Grid>
+    </Border>
+</ci:ComponentBase>

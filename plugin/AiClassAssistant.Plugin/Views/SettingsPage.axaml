@@ -1,0 +1,203 @@
+<ci:SettingsPageBase x:Class="AiClassAssistant.Plugin.Views.SettingsPage"
+                     xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                     xmlns:ci="http://classisland.tech/schemas/xaml/core"
+                     mc:Ignorable="d"
+                     d:DesignWidth="900" d:DesignHeight="900">
+
+    <ci:SettingsPageBase.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://AiClassAssistant.Plugin/Styles/Colors.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </ci:SettingsPageBase.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,20,24,32" Spacing="14">
+
+            <!-- 页头 -->
+            <StackPanel Spacing="4">
+                <TextBlock Text="AI 课堂助手" FontSize="22" FontWeight="Bold"
+                           Foreground="{DynamicResource AiTextBrush}" />
+                <TextBlock Text="ClassIsland 插件版 · 课程感知、自动总结与课件管理" FontSize="13"
+                           Foreground="{DynamicResource AiText2Brush}" />
+            </StackPanel>
+
+            <!-- 快捷入口（效果图 02/03） -->
+            <Border Background="{DynamicResource AiHeaderBgBrush}" CornerRadius="12" Padding="18,16">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                        <TextBlock Text="快捷入口" FontSize="15" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                        <TextBlock Text="查看已生成的课堂总结，或上传课件到教室电脑" FontSize="12" Foreground="#BFEAE3" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="课堂总结" Click="OnOpenSummaryClick" Margin="0,0,8,0"
+                            Padding="16,8" FontSize="12" Cursor="Hand"
+                            Background="{DynamicResource AiAccentBrush}" Foreground="#FFFFFF"
+                            BorderBrush="{DynamicResource AiAccentBrush}" CornerRadius="8" />
+                    <Button Grid.Column="2" Content="课件上传" Click="OnOpenCoursewareClick"
+                            Padding="16,8" FontSize="12" Cursor="Hand"
+                            Background="#114F49" Foreground="#FFFFFF"
+                            BorderBrush="#2A6E66" BorderThickness="1" CornerRadius="8" />
+                </Grid>
+            </Border>
+
+            <!-- 常规 -->
+            <Border Background="{DynamicResource AiCardBrush}" BorderBrush="{DynamicResource AiBorderBrush}"
+                    BorderThickness="1" CornerRadius="12" Padding="18,16">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="常规" FontSize="16" FontWeight="Bold"
+                               Foreground="{DynamicResource AiTextBrush}" />
+                    <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto" VerticalAlignment="Center">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="主力模型" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AiText2Brush}" />
+                        <AutoCompleteBox Grid.Row="0" Grid.Column="1" Height="32" FontSize="13"
+                                         Text="{Binding Settings.Model}"
+                                         ItemsSource="{Binding Settings.CommonModels}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="视觉模型" FontSize="13" VerticalAlignment="Center"
+                                   Margin="0,10,0,0" Foreground="{DynamicResource AiText2Brush}" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Height="32" Margin="0,10,0,0" FontSize="13"
+                                 Text="{Binding Settings.VisionModel}" Watermark="qwen2.5-vl" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="保留天数" FontSize="13" VerticalAlignment="Center"
+                                   Margin="0,10,0,0" Foreground="{DynamicResource AiText2Brush}" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Height="32" Margin="0,10,0,0" FontSize="13" Width="100"
+                                 HorizontalAlignment="Left" Text="{Binding Settings.KeepDays}"
+                                 Watermark="14" />
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="教师姓名" FontSize="13" VerticalAlignment="Center"
+                                   Margin="0,10,0,0" Foreground="{DynamicResource AiText2Brush}" />
+                        <TextBox Grid.Row="3" Grid.Column="1" Height="32" Margin="0,10,0,0" FontSize="13"
+                                 Text="{Binding Settings.TeacherName}" Watermark="用于课堂总结署名" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 监控 -->
+            <Border Background="{DynamicResource AiCardBrush}" BorderBrush="{DynamicResource AiBorderBrush}"
+                    BorderThickness="1" CornerRadius="12" Padding="18,16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="监控" FontSize="16" FontWeight="Bold"
+                               Foreground="{DynamicResource AiTextBrush}" />
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="开启课堂监控" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AiText2Brush}" />
+                        <ToggleSwitch Grid.Row="0" Grid.Column="1" IsChecked="{Binding Settings.MonitoringEnabled}" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="录制摄像头画面" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AiText2Brush}" />
+                        <ToggleSwitch Grid.Row="1" Grid.Column="1" IsChecked="{Binding Settings.RecordCamera}" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="录制麦克风音频" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AiText2Brush}" />
+                        <ToggleSwitch Grid.Row="2" Grid.Column="1" IsChecked="{Binding Settings.RecordAudio}" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="无人上课时也录制" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AiText2Brush}" />
+                        <ToggleSwitch Grid.Row="3" Grid.Column="1" IsChecked="{Binding Settings.MonitorAlwaysRecord}" />
+                    </Grid>
+                    <Border Background="#FFFBEB" CornerRadius="8" Padding="10,8">
+                        <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="#92400E"
+                                   Text="隐私说明：默认关闭「无人上课时也录制」。关闭时无人上课不写媒体，取流仅用于分贝与就座率分析；开启前请告知班级并取得同意。" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- AI -->
+            <Border Background="{DynamicResource AiCardBrush}" BorderBrush="{DynamicResource AiBorderBrush}"
+                    BorderThickness="1" CornerRadius="12" Padding="18,16">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="AI 模型" FontSize="16" FontWeight="Bold"
+                               Foreground="{DynamicResource AiTextBrush}" />
+                    <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Ollama 地址" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AiText2Brush}" />
+                        <TextBox Grid.Row="0" Grid.Column="1" Height="32" FontSize="13"
+                                 Text="{Binding Settings.OllamaUrl}" Watermark="http://127.0.0.1:11434" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="专属模型名" FontSize="13" VerticalAlignment="Center"
+                                   Margin="0,10,0,0" Foreground="{DynamicResource AiText2Brush}" />
+                        <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+                            <TextBox Grid.Column="0" Height="32" Margin="0,0,8,0" FontSize="13"
+                                     Text="{Binding Settings.CustomModelName}" Watermark="aiclassassistant" />
+                            <Button Grid.Column="1" Content="创建专属模型" Click="OnCreateModelClick"
+                                    Height="32" Padding="12,0" FontSize="12" Cursor="Hand"
+                                    Background="{DynamicResource AiPrimaryBrush}" Foreground="#FFFFFF"
+                                    BorderBrush="{DynamicResource AiPrimaryBrush}" CornerRadius="8" />
+                        </Grid>
+                    </Grid>
+                    <TextBlock Text="需本机安装并启动 Ollama；未启动时 AI 功能会降级为提示，不影响课堂录制与导出。"
+                               FontSize="12" Foreground="{DynamicResource AiText2Brush}" />
+                </StackPanel>
+            </Border>
+
+            <!-- 教科书 -->
+            <Border Background="{DynamicResource AiCardBrush}" BorderBrush="{DynamicResource AiBorderBrush}"
+                    BorderThickness="1" CornerRadius="12" Padding="18,16">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="教科书" FontSize="16" FontWeight="Bold"
+                               Foreground="{DynamicResource AiTextBrush}" />
+                    <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="年级" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AiText2Brush}" />
+                        <ComboBox Grid.Row="0" Grid.Column="1" Height="32" Width="200" HorizontalAlignment="Left"
+                                  ItemsSource="{Binding Settings.Grades}"
+                                  SelectedItem="{Binding Settings.Grade}" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="地区 / 版本" FontSize="13" VerticalAlignment="Center"
+                                   Margin="0,10,0,0" Foreground="{DynamicResource AiText2Brush}" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Height="32" Margin="0,10,0,0" FontSize="13"
+                                 Text="{Binding Settings.Region}" Watermark="如：广东 人教版" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="本地教材" FontSize="13" VerticalAlignment="Center"
+                                   Margin="0,10,0,0" Foreground="{DynamicResource AiText2Brush}" />
+                        <Button Grid.Row="2" Grid.Column="1" Content="导入 PDF 教材" Click="OnImportPdfClick"
+                                Height="32" Margin="0,10,0,0" HorizontalAlignment="Left" Padding="16,0"
+                                FontSize="12" Cursor="Hand" Background="Transparent"
+                                Foreground="{DynamicResource AiPrimaryBrush}"
+                                BorderBrush="{DynamicResource AiPrimaryBrush}" BorderThickness="1" CornerRadius="8" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 隧道 -->
+            <Border Background="{DynamicResource AiCardBrush}" BorderBrush="{DynamicResource AiBorderBrush}"
+                    BorderThickness="1" CornerRadius="12" Padding="18,16">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Cloudflare 隧道" FontSize="16" FontWeight="Bold"
+                               Foreground="{DynamicResource AiTextBrush}" />
+                    <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="访问令牌" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AiText2Brush}" />
+                        <TextBox Grid.Row="0" Grid.Column="1" Height="32" FontSize="13"
+                                 Text="{Binding Settings.TunnelToken}" Watermark="从 Cloudflare 面板粘贴 token" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="代理规则" FontSize="13" VerticalAlignment="Top"
+                                   Margin="0,10,0,0" Foreground="{DynamicResource AiText2Brush}" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Height="60" Margin="0,10,0,0" FontSize="13"
+                                 AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding Settings.TunnelRules}"
+                                 Watermark="如：http://localhost:5246 → OpenList" />
+                        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
+                            <ToggleSwitch IsChecked="{Binding Settings.TunnelEnabled}" />
+                            <Button Content="启动隧道" Click="OnStartTunnelClick" Height="32" Padding="16,0"
+                                    FontSize="12" Cursor="Hand" Background="{DynamicResource AiPrimaryBrush}"
+                                    Foreground="#FFFFFF" BorderBrush="{DynamicResource AiPrimaryBrush}" CornerRadius="8" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 关于 -->
+            <Border Background="{DynamicResource AiCardBrush}" BorderBrush="{DynamicResource AiBorderBrush}"
+                    BorderThickness="1" CornerRadius="12" Padding="18,16">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="关于与隐私" FontSize="16" FontWeight="Bold"
+                               Foreground="{DynamicResource AiTextBrush}" />
+                    <TextBlock Text="{Binding Settings.VersionText}" FontSize="13"
+                               Foreground="{DynamicResource AiText2Brush}" />
+                    <TextBlock Text="所有敏感数据仅在本机处理；默认不存人脸、不上传原始音视频。校园部署前请告知班级。"
+                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource AiText2Brush}" />
+                    <TextBlock Text="依赖本地 Ollama 提供 AI 能力；许可证：MIT。" FontSize="12"
+                               Foreground="{DynamicResource AiText2Brush}" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</ci:SettingsPageBase>

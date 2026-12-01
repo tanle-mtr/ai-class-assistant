@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    ClassIsland PluginSdk 在其 targets 里硬编码 GenerateHashSummary=true，
+    会调用 PowerShell 7 的 pwsh 生成 MD5 清单。本机无 PS7，且该清单仅用于插件商店分发校验，
+    本地开发与 CI 都不需要，因此在 targets 导入之后覆盖为 false。
+    发布到插件商店时，可临时删除本文件或在装了 PS7 的机器上构建。
+  -->
+  <PropertyGroup>
+    <GenerateHashSummary>false</GenerateHashSummary>
+    <PowershellBinaryName>cmd</PowershellBinaryName>
+  </PropertyGroup>
+</Project>

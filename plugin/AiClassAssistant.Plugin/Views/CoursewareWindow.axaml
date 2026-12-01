@@ -1,0 +1,158 @@
+<Window x:Class="AiClassAssistant.Plugin.Views.CoursewareWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="AI 课堂助手 · 课件上传"
+        Width="940" Height="640"
+        MinWidth="760" MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AiBgBrush}"
+        d:DesignWidth="940" d:DesignHeight="640">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://AiClassAssistant.Plugin/Styles/Colors.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid RowDefinitions="56,*">
+
+        <!-- 顶栏 -->
+        <Border Grid.Row="0" Background="{DynamicResource AiHeaderBgBrush}" Padding="28,0">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="AI 课堂助手 · 课件上传" FontSize="16"
+                           Foreground="#FFFFFF" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="关闭" Click="OnCloseClick" Padding="14,5" FontSize="12"
+                        Background="#114F49" Foreground="#FFFFFF"
+                        BorderBrush="#2A6E66" BorderThickness="1" CornerRadius="7" Cursor="Hand" />
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <Border Background="{DynamicResource AiCardBrush}" BorderBrush="{DynamicResource AiBorderBrush}"
+                    BorderThickness="1" CornerRadius="12" Margin="28,22,28,28" Padding="22,20">
+                <StackPanel Spacing="18">
+
+                    <!-- 拖拽上传区（效果图 03） -->
+                    <Grid x:Name="DropZone" Height="140"
+                          DragDrop.DragOver="OnDragOver" DragDrop.Drop="OnDrop">
+                        <Rectangle RadiusX="12" RadiusY="12" Fill="#FAFCFD"
+                                   Stroke="{DynamicResource AiBorderBrush}" StrokeThickness="1.5"
+                                   StrokeDashArray="6,4" />
+                        <Button x:Name="PickButton" Click="OnPickFilesClick" Cursor="Hand"
+                                Background="Transparent" BorderThickness="0" Padding="0"
+                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+                                <Viewbox Width="56" Height="42">
+                                    <Canvas Width="56" Height="48">
+                                        <Path Fill="{DynamicResource AiAccentBrush}"
+                                              Data="M 14,34 C 8,34 6,28 9,24 C 10,19 15,16 20,17 C 22,11 30,9 35,13 C 41,15 43,22 39,26 C 44,28 44,34 39,34 Z" />
+                                        <Path Stroke="#FFFFFF" StrokeThickness="2.5"
+                                              Data="M 26,19 L 26,30 M 26,30 L 22,26 M 26,30 L 30,26" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Text="拖拽课件到此处，或点击上传" FontSize="15" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" Foreground="{DynamicResource AiTextBrush}" />
+                                <TextBlock Text="支持 PDF、PPT、Word、图片，大小不限" FontSize="12"
+                                           HorizontalAlignment="Center" Foreground="{DynamicResource AiText2Brush}" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!-- 科目胶囊 -->
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="选择科目" FontSize="15" FontWeight="Bold"
+                                   Foreground="{DynamicResource AiTextBrush}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <ItemsControl x:Name="SubjectsControl" Grid.Column="0"
+                                          ItemsSource="{Binding Subjects}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Content="{Binding Name}" Click="OnSubjectClick"
+                                                Margin="0,0,8,8" Padding="16,6" MinWidth="64"
+                                                FontSize="12" Cursor="Hand" CornerRadius="14"
+                                                Background="Transparent" BorderThickness="1"
+                                                BorderBrush="{DynamicResource AiBorderBrush}"
+                                                Foreground="{DynamicResource AiText2Brush}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                                        VerticalAlignment="Top" Margin="8,0,0,0">
+                                <TextBox Width="100" Height="32" FontSize="12"
+                                         Text="{Binding NewSubjectName}" Watermark="新科目" />
+                                <Button Content="+ 新建科目" Click="OnAddSubjectClick" Height="32"
+                                        Padding="10,0" FontSize="12" Cursor="Hand"
+                                        Background="Transparent" Foreground="{DynamicResource AiPrimaryBrush}"
+                                        BorderBrush="{DynamicResource AiPrimaryBrush}" BorderThickness="1"
+                                        CornerRadius="8" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- 上传列表 -->
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="上传列表" FontSize="15" FontWeight="Bold"
+                                   Foreground="{DynamicResource AiTextBrush}" />
+                        <ItemsControl ItemsSource="{Binding Files}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#FFFFFF" BorderBrush="{DynamicResource AiBorderBrush}"
+                                            BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="150,*,70">
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8"
+                                                        VerticalAlignment="Center">
+                                                <Border Width="26" Height="26" CornerRadius="6"
+                                                        Background="{DynamicResource AiSoftBrush}">
+                                                    <TextBlock Text="▤" FontSize="14" HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource AiPrimaryBrush}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Name}" FontSize="12" MaxWidth="110"
+                                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource AiTextBrush}" />
+                                            </StackPanel>
+                                            <Border Grid.Column="1" Height="7" CornerRadius="4" ClipToBounds="True"
+                                                    VerticalAlignment="Center" Margin="12,0"
+                                                    Background="{DynamicResource AiBorderBrush}">
+                                                <ProgressBar Value="{Binding Progress}" Minimum="0" Maximum="100"
+                                                             Background="Transparent"
+                                                             Foreground="{DynamicResource AiPrimaryBrush}" />
+                                            </Border>
+                                            <TextBlock Grid.Column="2" Text="{Binding ProgressText}" FontSize="12"
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource AiPrimaryBrush}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="列表为空：拖拽课件到上方虚线框，或点击虚线框选择文件。" FontSize="12"
+                                   Foreground="{DynamicResource AiDisabledBrush}"
+                                   IsVisible="{Binding !HasFiles}" />
+                    </StackPanel>
+
+                    <!-- 底部操作 -->
+                    <StackPanel Spacing="12" HorizontalAlignment="Center" Margin="0,6,0,0">
+                        <TextBlock Text="{Binding StatusText}" FontSize="12" TextWrapping="Wrap"
+                                   TextAlignment="Center" Foreground="{DynamicResource AiText2Brush}" />
+                        <Button Content="开始上传" Click="OnUploadClick" Width="180" Height="36"
+                                FontSize="13" Cursor="Hand" CornerRadius="9"
+                                Background="{DynamicResource AiPrimaryBrush}" Foreground="#FFFFFF"
+                                BorderBrush="{DynamicResource AiPrimaryBrush}" />
+                    </StackPanel>
+
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </Grid>
+</Window>

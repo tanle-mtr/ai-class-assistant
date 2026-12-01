@@ -1,11 +1,10 @@
-# 运行时数据 / 配置（不提交）
+# 运行时数据（不提交）
 data/
-build/
-dist/
 
-# .NET 构建产物（v3 统一在 src/ 下）
+# .NET / 插件构建产物
 **/bin/
 **/obj/
+plugin/**/cipx/
 *.user
 
 # Visual Studio / Rider

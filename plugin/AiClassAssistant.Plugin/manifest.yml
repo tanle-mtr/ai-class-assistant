@@ -1,0 +1,10 @@
+id: ai-class-assistant
+name: AI 课堂助手
+description: 跟随 ClassIsland 课表自动录制课堂、本地生成总结/导学案/思维导图与分贝报告，支持课件上传、教科书知识库与座位表。
+entranceAssembly: "AiClassAssistant.Plugin.dll"
+url: https://github.com/tanle-mtr/ai-class-assistant
+version: 4.0.0.0
+apiVersion: 2.0.0.0
+author: tanle-mtr
+icon: icon.png
+readme: README.md

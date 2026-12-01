@@ -1,0 +1,228 @@
+<Window x:Class="AiClassAssistant.Plugin.Views.SummaryWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="AI 课堂助手 · 课堂总结"
+        Width="1120" Height="760"
+        MinWidth="860" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AiBgBrush}"
+        d:DesignWidth="1120" d:DesignHeight="760">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://AiClassAssistant.Plugin/Styles/Colors.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid RowDefinitions="56,*">
+
+        <!-- 顶栏 -->
+        <Border Grid.Row="0" Background="{DynamicResource AiHeaderBgBrush}" Padding="28,0">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
+                    <TextBlock Text="AI" FontSize="19" FontWeight="Bold" Foreground="#FFFFFF" />
+                    <TextBlock Text="课堂助手 · 课堂总结" FontSize="16" Foreground="#E6F5F2" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                IsVisible="{Binding HasData}">
+                        <Ellipse Width="8" Height="8" Fill="#6EE7B7" />
+                        <TextBlock Text="已生成" FontSize="12" Foreground="#D9F5EE" />
+                    </StackPanel>
+                    <Button Content="关闭" Click="OnCloseClick" Padding="14,5" FontSize="12"
+                            Background="#114F49" Foreground="#FFFFFF"
+                            BorderBrush="#2A6E66" BorderThickness="1" CornerRadius="7" Cursor="Hand" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="28,24,28,28" Spacing="16">
+
+                <!-- 标题卡 -->
+                <Border Background="{DynamicResource AiCardBrush}" CornerRadius="12"
+                        BorderBrush="{DynamicResource AiBorderBrush}" BorderThickness="1" Padding="22,18">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding Title}" FontSize="25" FontWeight="Bold"
+                                   Foreground="{DynamicResource AiTextBrush}" />
+                        <TextBlock Text="{Binding Meta}" FontSize="13"
+                                   Foreground="{DynamicResource AiText2Brush}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 无数据空态 -->
+                <Border Background="{DynamicResource AiCardBrush}" CornerRadius="12"
+                        BorderBrush="{DynamicResource AiBorderBrush}" BorderThickness="1"
+                        Padding="48,56" IsVisible="{Binding !HasData}">
+                    <StackPanel HorizontalAlignment="Center" Spacing="10">
+                        <TextBlock Text="◇" FontSize="42" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource AiAccentBrush}" />
+                        <TextBlock Text="暂无课堂总结" FontSize="18" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" Foreground="{DynamicResource AiTextBrush}" />
+                        <TextBlock Text="{Binding EmptyMessage}" FontSize="13"
+                                   HorizontalAlignment="Center" Foreground="{DynamicResource AiText2Brush}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 三栏总结 -->
+                <Grid ColumnDefinitions="1.15*,1.15*,1*" IsVisible="{Binding HasData}">
+
+                    <!-- 老师总结 -->
+                    <Border Grid.Column="0" Margin="0,0,10,0" Background="{DynamicResource AiCardBrush}"
+                            BorderBrush="{DynamicResource AiBorderBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="18,16">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="老师总结" FontSize="16" FontWeight="Bold"
+                                       Foreground="{DynamicResource AiTextBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="课堂质量" FontSize="13" Foreground="{DynamicResource AiText2Brush}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding StarsText}" FontSize="15"
+                                           Foreground="{DynamicResource AiAmberBrush}" />
+                            </StackPanel>
+                            <Border Background="#F8FAFC" BorderBrush="{DynamicResource AiSoftBrush}"
+                                    BorderThickness="1" CornerRadius="8" Padding="12,10">
+                                <ItemsControl ItemsSource="{Binding Suggestions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,3" Spacing="6">
+                                                <TextBlock Text="✓" FontSize="12" Foreground="{DynamicResource AiPrimaryBrush}" />
+                                                <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource AiText2Brush}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 学生总结 -->
+                    <Border Grid.Column="1" Margin="10,0" Background="{DynamicResource AiCardBrush}"
+                            BorderBrush="{DynamicResource AiBorderBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="18,16">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="学生总结" FontSize="16" FontWeight="Bold"
+                                       Foreground="{DynamicResource AiTextBrush}" />
+                            <ItemsControl ItemsSource="{Binding StudentPoints}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,7" Spacing="8">
+                                            <Ellipse Width="6" Height="6" Margin="0,6,0,0"
+                                                     Fill="{DynamicResource AiPrimaryBrush}" VerticalAlignment="Top" />
+                                            <TextBlock Text="{Binding}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource AiText2Brush}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="本节课暂无重难点记录" FontSize="12"
+                                       Foreground="{DynamicResource AiDisabledBrush}"
+                                       IsVisible="{Binding !HasStudentPoints}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 思维导图 -->
+                    <Border Grid.Column="2" Margin="10,0,0,0" Background="{DynamicResource AiCardBrush}"
+                            BorderBrush="{DynamicResource AiBorderBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="18,16">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="思维导图" FontSize="16" FontWeight="Bold"
+                                       Foreground="{DynamicResource AiTextBrush}" />
+                            <Grid ColumnDefinitions="Auto,16,*">
+                                <Border Grid.Column="0" Background="{DynamicResource AiPrimaryBrush}"
+                                        CornerRadius="14" Padding="12,8" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding MindRoot}" FontSize="12" Foreground="#FFFFFF" />
+                                </Border>
+                                <Border Grid.Column="1" Height="1" Background="{DynamicResource AiBorderBrush}"
+                                        VerticalAlignment="Center" />
+                                <ItemsControl Grid.Column="2" ItemsSource="{Binding MindBranches}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,5" Spacing="4">
+                                                <Border Background="{DynamicResource AiSoftBrush}" CornerRadius="10"
+                                                        Padding="8,4" HorizontalAlignment="Left">
+                                                    <TextBlock Text="{Binding Label}" FontSize="11"
+                                                               Foreground="{DynamicResource AiPrimaryBrush}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Children.Count, StringFormat='共 {0} 个要点'}"
+                                                           FontSize="10" Margin="10,0,0,0"
+                                                           Foreground="{DynamicResource AiText2Brush}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                            <TextBlock Text="暂无思维导图数据" FontSize="12"
+                                       Foreground="{DynamicResource AiDisabledBrush}"
+                                       IsVisible="{Binding !HasMindmap}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 分贝面积图 -->
+                <Border Background="{DynamicResource AiCardBrush}" CornerRadius="12"
+                        BorderBrush="{DynamicResource AiBorderBrush}" BorderThickness="1"
+                        Padding="18,16" IsVisible="{Binding HasData}">
+                    <Grid RowDefinitions="Auto,Auto,Auto">
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="课堂分贝统计（每分钟）" FontSize="16"
+                                       FontWeight="Bold" Foreground="{DynamicResource AiTextBrush}" />
+                            <TextBlock Grid.Column="1" Text="{Binding DbStatsText}" FontSize="12"
+                                       Foreground="{DynamicResource AiPrimaryBrush}" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Grid Grid.Row="1" ColumnDefinitions="36,*" Height="170" Margin="0,8">
+                            <StackPanel Grid.Column="0" VerticalAlignment="Stretch" Spacing="0">
+                                <TextBlock Text="80" FontSize="10" Foreground="{DynamicResource AiText2Brush}" />
+                                <TextBlock Text="60" FontSize="10" Foreground="{DynamicResource AiText2Brush}" Margin="0,36,0,0" />
+                                <TextBlock Text="40" FontSize="10" Foreground="{DynamicResource AiText2Brush}" Margin="0,36,0,0" />
+                                <TextBlock Text="0" FontSize="10" Foreground="{DynamicResource AiText2Brush}" Margin="0,36,0,0" />
+                            </StackPanel>
+                            <Viewbox Grid.Column="1" Stretch="Fill" Height="160">
+                                <Canvas Width="600" Height="160">
+                                    <Border Canvas.Left="0" Canvas.Top="0" Width="600" Height="1"
+                                            Background="{DynamicResource AiBorderBrush}" />
+                                    <Border Canvas.Left="0" Canvas.Top="80" Width="600" Height="1"
+                                            Background="{DynamicResource AiBorderBrush}" />
+                                    <Border Canvas.Left="0" Canvas.Top="159" Width="600" Height="1"
+                                            Background="{DynamicResource AiBorderBrush}" />
+                                    <Path x:Name="AreaPath">
+                                        <Path.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="#6614B8A6" Offset="0" />
+                                                <GradientStop Color="#0D14B8A6" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Path.Fill>
+                                    </Path>
+                                    <Path x:Name="AveragePath" Stroke="{DynamicResource AiPrimaryBrush}"
+                                          StrokeThickness="1" StrokeDashArray="5,4" Opacity="0.6" />
+                                    <Path x:Name="LinePath" Stroke="{DynamicResource AiPrimaryBrush}"
+                                          StrokeThickness="2" />
+                                    <Ellipse x:Name="PeakDot" Width="9" Height="9"
+                                             Fill="{DynamicResource AiAmberBrush}" Stroke="#FFFFFF"
+                                             StrokeThickness="2" IsVisible="False" />
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
+
+                        <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*,*,*" Margin="36,0,0,0">
+                            <TextBlock Grid.Column="0" Text="0" FontSize="10" Foreground="{DynamicResource AiText2Brush}" />
+                            <TextBlock Grid.Column="1" Text="10" FontSize="10" Foreground="{DynamicResource AiText2Brush}" />
+                            <TextBlock Grid.Column="2" Text="20" FontSize="10" Foreground="{DynamicResource AiText2Brush}" />
+                            <TextBlock Grid.Column="3" Text="30" FontSize="10" Foreground="{DynamicResource AiText2Brush}" />
+                            <TextBlock Grid.Column="4" Text="40" FontSize="10" Foreground="{DynamicResource AiText2Brush}" />
+                            <TextBlock Grid.Column="5" Text="分钟" FontSize="10" Foreground="{DynamicResource AiText2Brush}" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

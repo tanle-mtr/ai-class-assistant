@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 视觉契约 §4：统一配色 token。所有视图通过 ResourceInclude 引用本字典。 -->
+    <SolidColorBrush x:Key="AiPrimaryBrush" Color="#0F766E" />
+    <SolidColorBrush x:Key="AiPrimaryHoverBrush" Color="#0B5D57" />
+    <SolidColorBrush x:Key="AiAccentBrush" Color="#14B8A6" />
+    <SolidColorBrush x:Key="AiSoftBrush" Color="#E3F6F3" />
+    <SolidColorBrush x:Key="AiHeaderBgBrush" Color="#0A4E48" />
+    <SolidColorBrush x:Key="AiBgBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="AiCardBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AiTextBrush" Color="#0F172A" />
+    <SolidColorBrush x:Key="AiText2Brush" Color="#334155" />
+    <SolidColorBrush x:Key="AiBorderBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="AiGreenBrush" Color="#16A34A" />
+    <SolidColorBrush x:Key="AiAmberBrush" Color="#F59E0B" />
+
+    <!-- 辅助色：来自主色的低透明度派生色，用于图表填充、阴影与禁用态。 -->
+    <SolidColorBrush x:Key="AiPrimaryFadeBrush" Color="#220F766E" />
+    <SolidColorBrush x:Key="AiAccentFadeBrush" Color="#3314B8A6" />
+    <SolidColorBrush x:Key="AiShadowBrush" Color="#141F2937" />
+    <SolidColorBrush x:Key="AiDisabledBrush" Color="#94A3B8" />
+
+</ResourceDictionary>

@@ -1,82 +1,57 @@
 # AI 课堂助手 ｜ AI Classroom Assistant
 
-> **v3 全原生自研版**：单一 C# 应用，所有界面 **GDI+ 纯代码自绘**——零 HTML、零 Vue、零浏览器控件、零 XAML。托盘常驻，跟随 ClassIsland 感知上课/下课，共享方式采集麦克风/摄像头/屏幕，下课后本地生成课堂总结、导学案、思维导图与分贝报告。
+> **v4 ClassIsland 插件版**：作为 [ClassIsland](https://github.com/ClassIsland/ClassIsland) 插件运行，直接复用课表状态与生命周期，无需独立进程、无需自研 IPC 桥。跟随课表自动采集麦克风/摄像头/屏幕，下课后本地生成课堂总结、导学案、思维导图与分贝报告。
 
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-blue)
 ![.NET](https://img.shields.io/badge/.NET-8-blue)
-![UI](https://img.shields.io/badge/UI-GDI%2B%20native-orange)
+![ClassIsland](https://img.shields.io/badge/ClassIsland-2.x-orange)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-架构契约见 [`docs/v3全原生架构契约.md`](docs/v3全原生架构契约.md)；界面截图见 [`docs/screenshots-v3/`](docs/screenshots-v3/)。
+架构见 [`docs/插件版架构契约.md`](docs/插件版架构契约.md)；需求与视觉稿在 [`docs/`](docs/)。
 
-## 为什么是 v3
+## 为什么是插件
 
-v1/v2 用 Python 核心 + Vue 网页控制台 + C# 托盘。v3 按用户要求「自研内核，不要 HTML」彻底重写：
+v1/v2 是 Python 核心 + Vue，v3 是独立 C# + GDI+。v4 按「改编成熟项目」思路改为 **ClassIsland 插件**：
 
-| 层 | v1/v2 | v3 |
-|---|---|---|
-| 界面 | Vue + HTML + 浏览器 | **WinForms + GDI+ 纯代码自绘** |
-| 业务核心 | Python + FastAPI | **C# 类库自研**，无 Web 框架 / HTTP API |
-| 感知 | Python sounddevice/opencv | C# + NAudio（WASAPI 共享）+ OpenCvSharp |
-| 进程 | Python 核心 + 托盘 + 桥 + Vue | **单一 C# 主程序 + 独立 ClassIsland 桥** |
-| 远程网页控制台 | 有 | 取消（用户明确不要 HTML） |
+- **课表状态直接注入**：用 `ILessonsService` 的 OnClass / OnBreakingTime / OnAfterSchool 事件，删掉自研 IPC 桥和轮询
+- **生命周期托管**：`PluginBase.Initialize` / `AppStarted` / `AppStopping`
+- **配置自动备份**：存在 `PluginConfigFolder`，由 ClassIsland 管理
+- **一个 `.cipx` 文件安装**，无需单独启动程序、无需开机自启脚本
 
-AI 推理仍调用本机 Ollama（外部运行时），业务/界面/感知全部自研。
+AI 推理仍调用本机 Ollama（外部运行时），业务、界面、感知全部自研。
 
-## 工程结构
+## 安装
 
-```
-src/
-  AiClassAssistant.sln       6 个工程
-  Core/                      自研业务核心：配置/事件/状态机/总结/导出/座位/教材/课件/隧道/技能/Ollama 客户端
-  Perception/                NAudio 麦克风 + OpenCvSharp 摄像头 + GDI+ 屏幕活跃度
-  ClassIsland/               IPC + HTTP 桥 + 配置文件三级兜底
-  Bridge/                    独立桥进程（HTTP 18761）
-  Ui/                        GDI+ 自绘：主题/绘制器/控件/8 个视图/主面板/控制台壳
-  App/                       主程序：托盘、组装、生命周期、主面板窗口
-```
+1. 安装并运行 ClassIsland 2.x（需 .NET 8 / 8.0+）
+2. 构建插件：`dotnet build plugin/AiClassAssistant.Plugin.sln -c Release`
+3. 把 `plugin/AiClassAssistant.Plugin/cipx/AiClassAssistant.Plugin.cipx` 放进 ClassIsland 的插件目录
+4. 在 ClassIsland【插件管理】中启用「AI 课堂助手」
 
-运行时数据在 `data/`（已 gitignore），含 `config/`、`exports/`、`recordings/`、`seats/`、`courseware/`、`textbooks/`、`logs/`。旧 data 完全兼容。
+> 本机若未安装 PowerShell 7，`Directory.Build.targets` 已关闭 SDK 的 MD5 清单生成（仅商店分发需要），不影响本地构建。
 
-## 构建与运行
+## 功能
+
+- 📚 跟随 ClassIsland 课表自动开始/结束课堂记录，含拖堂观察窗口判定
+- 🎙️ 麦克风/摄像头共享模式采集（不独占设备），分贝采样 + 就座率分析
+- 🤖 本地 Ollama 生成老师总结、学生总结、导学案、思维导图、分贝报告；按课型分流
+- 🔒 隐私默认：无人上课时取流仅用于分析，**不写任何媒体文件**；课次内录制，保留期满自动清理
+- 📤 课件按科目分类上传、教科书 PDF 知识库、座位表、Cloudflare 隧道
+
+## 开发
 
 ```powershell
-# 构建（6 个工程，警告即错误）
-dotnet build src/AiClassAssistant.sln -c Release -warnaserror
-
-# 运行（托盘常驻，单击托盘弹主面板，双击弹控制台）
-dotnet run --project src/App/AiClassAssistant.App.csproj -c Release
-
-# 也可以直接运行构建好的 exe
-src\App\bin\Release\net8.0-windows\AI课堂助手.exe
-
-# 启动参数
---show-console   # 直接打开控制台
---show-panel     # 直接打开桌面主面板
---export-only    # 离线导出未归档数据（不起设备/界面）
+dotnet build plugin/AiClassAssistant.Plugin.sln -c Release -warnaserror
+# 产物：plugin/AiClassAssistant.Plugin/cipx/AiClassAssistant.Plugin.cipx
 ```
 
-依赖的 NuGet 包（还原时自动拉取）：`NAudio 2.2.1`、`OpenCvSharp4 4.10.0.20241107`（含 runtime.win）、`ClassIsland.Shared.IPC 1.6.0`。
+插件入口 `Plugin.cs`（`[PluginEntrance] : PluginBase`），组件/设置页在 `Views/`，业务在 `Services/`。
+技能库 `Assets/skills/*.md` 放入新文件即可扩展。
 
-AI 功能需本机运行 Ollama 并 pull 模型（如 `ollama pull qwen3:1.7b`、`ollama pull bge-m3`）。**Ollama 未启动时软件照常运行**，AI 功能显示"服务不可用"提示，不崩溃。
-
-## 界面（全部 GDI+ 自绘）
-
-| 效果图 | 视图 |
-|---|---|
-| 01 桌面托盘主面板 | `Ui/Views/MainPanelView.cs` + `App/PanelWindow.cs` |
-| 02 网页控制台总览 | `Ui/Views/OverviewView.cs` |
-| 03 课件上传页 | `Ui/Views/CoursewareView.cs` |
-| 04 课堂总结视图 | `Ui/Views/SummaryView.cs` |
-
-另有：总结文件 / 监控 / 设置 / 教科书 / 座位表 五个视图。设计 token 统一在 `Ui/Theme/Theme.cs`，图标用 `GraphicsPath` 纯代码绘制（`IconSet.cs`），无图片资源。
+**验证边界**：本机没有 ClassIsland 程序本体，无法真机加载插件验证；CI 校验编译与 cipx 产出。
 
 ## 隐私
 
-- 无人上课时取流仅用于分贝/就座率分析，**不落盘**；仅在课次内录制，保留期满自动清理
-- `monitor_always_record` 可在设置中开启无人值守录制（默认关闭）
-- 所有数据仅本机处理，原始音视频不上传；人脸默认不落库
-- 校园部署请告知班级监控安排，遵守当地隐私与知情同意要求
+所有数据仅本机处理，原始音视频不上传；人脸默认不落库。`monitor_always_record` 可在设置中开启无人值守录制（默认关闭）。校园部署请告知班级监控安排，遵守当地隐私与知情同意要求。
 
 ## License
 
