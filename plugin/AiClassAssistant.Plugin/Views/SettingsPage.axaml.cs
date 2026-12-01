@@ -1,9 +1,10 @@
 using System;
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using AiClassAssistant.Plugin.Configuration;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Threading;
 using Avalonia.Platform.Storage;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
@@ -19,7 +20,9 @@ public partial class SettingsPage : SettingsPageBase
 
     public SettingsPage()
     {
-        Settings = new SettingsViewModel(IAppHost.TryGetService<PluginSettings>());
+        Settings = new SettingsViewModel(
+            IAppHost.TryGetService<PluginSettings>(),
+            Ui.ResolveService("AiClassAssistant.Plugin.Services.TunnelService"));
         InitializeComponent();
         DataContext = this;
     }
@@ -28,16 +31,29 @@ public partial class SettingsPage : SettingsPageBase
 
     private void OnOpenCoursewareClick(object? sender, RoutedEventArgs e) => WindowHelper.Open<CoursewareWindow>();
 
-    private void OnCreateModelClick(object? sender, RoutedEventArgs e)
+    private async void OnCreateModelClick(object? sender, RoutedEventArgs e)
     {
         var client = Ui.ResolveService("AiClassAssistant.Plugin.Services.OllamaClient");
-        if (client is null)
+        var method = client?.GetType().GetMethods()
+            .FirstOrDefault(m => m.Name == "CreateModelAsync" && m.GetParameters().Length == 3);
+        if (method is null)
         {
             WindowHelper.Hint("Ollama 服务尚未就绪，请稍后重试。", this);
             return;
         }
-        var result = Ui.Invoke(client, "CreateCustomModel", Settings.CustomModelName);
-        WindowHelper.Hint(result?.ToString() ?? $"已提交创建专属模型：{Settings.CustomModelName}", this);
+        const string prompt = "你是 AI 课堂助手，内置课堂总结、导学案、思维导图、分贝统计等技能，请按技能要求输出简洁的中文 Markdown。";
+        try
+        {
+            if (method.Invoke(client, new object[] { Settings.CustomModelName, Settings.Model, prompt }) is Task<bool> task)
+            {
+                var ok = await task.ConfigureAwait(true);
+                WindowHelper.Hint(ok ? $"专属模型「{Settings.CustomModelName}」已创建。" : "创建失败，请检查 Ollama 服务与模型名。", this);
+            }
+        }
+        catch (Exception ex)
+        {
+            WindowHelper.Hint($"创建失败：{ex.Message}", this);
+        }
     }
 
     private async void OnImportPdfClick(object? sender, RoutedEventArgs e)
@@ -62,8 +78,15 @@ public partial class SettingsPage : SettingsPageBase
                 WindowHelper.Hint("教科书服务尚未就绪，文件已选择但未导入。", this);
                 return;
             }
-            Ui.Invoke(textbook, "ImportPdf", path, Settings.Grade, Settings.Region);
-            WindowHelper.Hint($"已导入教材：{files[0].Name}", this);
+            var text = Ui.Invoke(textbook, "ExtractPdf", path)?.ToString() ?? "";
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                WindowHelper.Hint("未能从 PDF 提取文本，请确认文件不是扫描版。", this);
+                return;
+            }
+            var title = Path.GetFileNameWithoutExtension(path);
+            Ui.Invoke(textbook, "Index", $"{Settings.Grade}-{Settings.Region}-{title}", title, text);
+            WindowHelper.Hint($"已导入教材：{title}", this);
         }
         catch (Exception ex)
         {
@@ -79,15 +102,8 @@ public partial class SettingsPage : SettingsPageBase
             WindowHelper.Hint("隧道服务尚未就绪，请稍后重试。", this);
             return;
         }
-        var result = Ui.Invoke(tunnel, "StartAsync", Settings.TunnelToken, Settings.TunnelRules)
-                     ?? Ui.Invoke(tunnel, "Start", Settings.TunnelToken, Settings.TunnelRules);
-        if (result is Task task)
-        {
-            _ = task.ContinueWith(t => Dispatcher.UIThread.Post(() => WindowHelper.Hint(
-                t.IsFaulted ? "隧道启动失败，请检查 token 与规则。" : "隧道已启动。", this)),
-                TaskScheduler.Default);
-            return;
-        }
-        WindowHelper.Hint("隧道启动命令已提交。", this);
+        Ui.Invoke(tunnel, "SetToken", Settings.TunnelToken, Settings.TunnelEnabled);
+        var started = Settings.TunnelEnabled && Ui.Invoke(tunnel, "Start") is bool ok && ok;
+        WindowHelper.Hint(started ? "隧道已启动。" : "隧道未启动：请检查开关、token 与规则。", this);
     }
 }

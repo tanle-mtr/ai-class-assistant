@@ -14,7 +14,8 @@ namespace AiClassAssistant.Plugin.Views;
 /// <summary>课件上传独立窗口：拖拽/选择文件、科目胶囊、上传进度。</summary>
 public partial class CoursewareWindow : Window
 {
-    private readonly CoursewareViewModel _viewModel = new();
+    private readonly CoursewareViewModel _viewModel =
+        new(Ui.ResolveService("AiClassAssistant.Plugin.Configuration.PluginSettings"));
 
     public CoursewareWindow()
     {
@@ -93,5 +94,5 @@ public partial class CoursewareWindow : Window
         Dispatcher.UIThread.Post(RefreshSubjectStyles);
     }
 
-    private void OnUploadClick(object? sender, RoutedEventArgs e) => _viewModel.Upload();
+    private async void OnUploadClick(object? sender, RoutedEventArgs e) => await _viewModel.UploadAsync();
 }

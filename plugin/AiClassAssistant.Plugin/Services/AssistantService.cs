@@ -20,7 +20,23 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
     /// <summary>实时分贝采样（由音频监控转发，UI 可订阅刷新图表）。</summary>
     public event Action<DbSample>? DbSampled;
 
-    private void Notify(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    /// <summary>
+    /// 统一切到 UI 线程触发 PropertyChanged：会话收尾在后台任务里执行，
+    /// Avalonia 绑定不支持跨线程更新，必须在 UI 线程发布。
+    /// </summary>
+    private void Notify(string name)
+    {
+        void Raise() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        try
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(Raise);
+        }
+        catch
+        {
+            // 无 UI 线程（无头/测试场景）：直接触发。
+            Raise();
+        }
+    }
 
     private void NotifySessionState()
     {
@@ -50,6 +66,7 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
     private TimeState _lastPolledState = TimeState.None;
     private bool _started;
     private bool _disposed;
+    private bool _dbForwardingAttached;
 
     public AssistantService(
         PluginSettings settings,
@@ -404,6 +421,10 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
         {
             _logger.LogDebug(ex, "[AI课堂助手] 同步隧道状态失败");
         }
+
+        Notify(nameof(MonitoringEnabled));
+        Notify(nameof(TunnelConnected));
+        Notify(nameof(ModelName));
     }
 
     // ---------- 课表事件 ----------
@@ -458,6 +479,7 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
     {
         LessonInfo? lesson = state == LessonState.OnClass ? BuildCurrentLesson() : null;
         _sessions.HandleState(state, lesson);
+        NotifySessionState();
     }
 
     private LessonInfo BuildCurrentLesson()
@@ -507,6 +529,7 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
     {
         // 会话开始时确保新 WAV/AVI 句柄就绪（SessionManager 已处理）。
         _logger.LogInformation("[AI课堂助手] 会话开始：{Id} {Subject}", session.Id, session.Lesson.Subject);
+        NotifySessionState();
     }
 
     private void OnSessionEnded(Session session)
@@ -522,6 +545,7 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
                 _exporter.Cleanup();
                 _logger.LogInformation(
                     "[AI课堂助手] 会话结束：{Id}，导出 {Count} 个文件", session.Id, files.Count);
+                NotifySessionState();
             }
             catch (Exception ex)
             {
@@ -533,6 +557,7 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
     private void OnSessionOvertime(Session session)
     {
         _logger.LogInformation("[AI课堂助手] 判定拖堂：{Id}", session.Id);
+        Notify(nameof(IsOvertime));
     }
 
     // ---------- 感知启停 ----------
@@ -576,6 +601,19 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
 
         _sessions.AttachPerception(_screen, _camera, _audio);
         _sessions.SetObservationProvider(() => _camera?.CollectObservations() ?? new List<(string, string)>());
+
+        if (_audio is not null && !_dbForwardingAttached)
+        {
+            try
+            {
+                _audio.DbSampled += ForwardDbSample;
+                _dbForwardingAttached = true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "[AI课堂助手] 订阅实时分贝失败");
+            }
+        }
     }
 
     private void StopPerception()
@@ -605,6 +643,20 @@ public sealed class AssistantService : IDisposable, INotifyPropertyChanged
         catch (Exception ex)
         {
             _logger.LogDebug(ex, "[AI课堂助手] 屏幕分析停止失败");
+        }
+
+        if (_audio is not null && _dbForwardingAttached)
+        {
+            try
+            {
+                _audio.DbSampled -= ForwardDbSample;
+            }
+            catch
+            {
+                // 忽略。
+            }
+
+            _dbForwardingAttached = false;
         }
 
         _sessions.AttachPerception(null, null, null);

@@ -285,7 +285,8 @@ public sealed class AssistantViewModel : INotifyPropertyChanged
         AverageDbText = $"{Ui.GetDouble(_service, 0, "AverageDb", "AvgDb"):0} dB";
         ModelName = FirstNonEmpty(Ui.GetString(_service, "", "ModelName"), Ui.GetString(_settings, "", "Model"), "未配置");
         TunnelConnected = Ui.GetBool(_service, false, "TunnelConnected");
-        MonitoringEnabled = Ui.GetBool(_service, false, "MonitoringEnabled") || Ui.GetBool(_settings, false, "MonitoringEnabled");
+        MonitoringEnabled = Ui.GetBool(_service, false, "MonitoringEnabled") ||
+                            Ui.GetBool(_settings, false, "MonitorEnabled", "MonitoringEnabled");
 
         RefreshSchedule();
         RefreshDb();
@@ -358,8 +359,8 @@ public sealed class AssistantViewModel : INotifyPropertyChanged
             var t = Ui.GetString(item, "", "TimeRange");
             if (string.IsNullOrEmpty(t))
             {
-                var a = FormatTime(Ui.Get(item, "StartTime"));
-                var b = FormatTime(Ui.Get(item, "EndTime"));
+                var a = FormatTime(Ui.Get(item, "StartTime", "Start"));
+                var b = FormatTime(Ui.Get(item, "EndTime", "End"));
                 t = a.Length > 0 && b.Length > 0 ? $"{a}-{b}" : "—";
             }
             TodaySchedule.Add(new LessonDisplay { Subject = s, Time = t, IsCurrent = s == CurrentSubject });
@@ -391,6 +392,7 @@ public sealed class AssistantViewModel : INotifyPropertyChanged
 public sealed class SettingsViewModel : INotifyPropertyChanged
 {
     private readonly object? _settings;
+    private readonly object? _tunnel;
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private void Write(string property, object? value, params string[] names)
@@ -399,7 +401,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         Raise(property);
     }
 
-    public SettingsViewModel(object? settings) => _settings = settings;
+    public SettingsViewModel(object? settings, object? tunnel = null)
+    {
+        _settings = settings;
+        _tunnel = tunnel;
+    }
 
     public ObservableCollection<string> CommonModels { get; } = new()
     {
@@ -433,8 +439,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     }
     public bool MonitoringEnabled
     {
-        get => Ui.GetBool(_settings, false, "MonitoringEnabled");
-        set => Write(nameof(MonitoringEnabled), value, "MonitoringEnabled");
+        get => Ui.GetBool(_settings, false, "MonitorEnabled", "MonitoringEnabled");
+        set => Write(nameof(MonitoringEnabled), value, "MonitorEnabled", "MonitoringEnabled");
     }
     public bool RecordCamera
     {
@@ -476,10 +482,35 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         get => Ui.GetString(_settings, "", "TunnelToken");
         set => Write(nameof(TunnelToken), value, "TunnelToken");
     }
+    /// <summary>隧道代理规则：每行 "名称:端口"，读写 TunnelService.Rules。</summary>
     public string TunnelRules
     {
-        get => Ui.GetString(_settings, "", "TunnelRules");
-        set => Write(nameof(TunnelRules), value, "TunnelRules");
+        get
+        {
+            var lines = new List<string>();
+            foreach (var rule in Ui.AsItems(Ui.Get(_tunnel, "Rules")) ?? Array.Empty<object>())
+            {
+                var name = Ui.GetString(rule, "", "Name");
+                if (name.Length > 0) lines.Add($"{name}:{(int)Ui.GetDouble(rule, 0, "Port")}");
+            }
+            return string.Join("\n", lines);
+        }
+        set
+        {
+            if (_tunnel is not null)
+            {
+                foreach (var line in (value ?? "").Split('\n'))
+                {
+                    var text = line.Trim();
+                    if (text.Length == 0) continue;
+                    var parts = text.Split(':', 2);
+                    if (parts.Length != 2 || !int.TryParse(parts[1].Trim(), out var port)) continue;
+                    Ui.Invoke(_tunnel, "AddRule", parts[0].Trim(), port);
+                }
+                Ui.Invoke(_tunnel, "Save");
+            }
+            Raise(nameof(TunnelRules));
+        }
     }
     public bool TunnelEnabled
     {
@@ -560,30 +591,24 @@ public sealed class SummaryViewModel : INotifyPropertyChanged
 
         if (doc is null)
         {
-            HasData = false;
+            LoadFromLatestExport();
             return;
         }
 
-        Title = "课堂总结 · " + FirstNonEmpty(
-            Ui.GetString(doc, "", "Title", "Subject"),
-            Ui.GetString(session, "", "Subject", "Name"),
-            "本节课");
+        Title = FirstNonEmpty(Ui.GetString(doc, "", "Title"), "课堂总结");
         Meta = FirstNonEmpty(
             Ui.GetString(doc, "", "Meta", "Description"),
             BuildMeta(session),
             "");
 
-        var teacher = FirstNonEmpty(
-            Ui.GetString(doc, "", "TeacherSummary", "Teacher"),
-            Ui.GetString(doc, "", "Summary"),
-            "");
+        var teacher = FirstNonEmpty(Ui.GetString(doc, "", "RawMarkdown", "TeacherSummary", "Summary"), "");
         TeacherSummary = teacher;
-        var stars = (int)Ui.GetDouble(doc, 0, "Stars", "Rating", "Quality");
+        var stars = (int)Ui.GetDouble(doc, 0, "Stars");
         StarsText = stars > 0 ? new string('★', Math.Clamp(stars, 0, 5)) + new string('☆', 5 - Math.Clamp(stars, 0, 5)) : "";
 
-        ParseTeacherDetails(teacher, Ui.Get(doc, "Suggestions"));
-        ParseStudentPoints(FirstNonEmpty(Ui.GetString(doc, "", "StudentSummary", "Student"), ""));
-        ParseMindmap(Ui.GetString(doc, "", "Mindmap", "MindMap"), Ui.Get(doc, "MindBranches"));
+        ParseTeacherDetails(teacher, Ui.Get(doc, "Advice"));
+        ParseStudentSections(Ui.Get(doc, "KeyPoints"), Ui.Get(doc, "Difficulties"));
+        ParseMindmap(Ui.GetString(doc, "", "MindmapMarkdown", "Mindmap"), null);
 
         var samples = Ui.Get(doc, "DbSamples") ?? Ui.Invoke(assistant, "RecentDb", 60);
         foreach (var item in Ui.AsItems(samples) ?? Array.Empty<object>())
@@ -596,11 +621,58 @@ public sealed class SummaryViewModel : INotifyPropertyChanged
             };
             DbPoints.Add(d);
         }
-        AverageDb = Ui.GetDouble(doc, DbPoints.Count > 0 ? DbPoints.Average() : 0, "AverageDb", "AvgDb");
-        PeakDb = DbPoints.Count > 0 ? DbPoints.Max() : AverageDb;
+        AverageDb = Ui.GetDouble(doc, DbPoints.Count > 0 ? DbPoints.Average() : 0, "AvgDb", "AverageDb");
+        PeakDb = DbPoints.Count > 0 ? DbPoints.Max() : Ui.GetDouble(doc, AverageDb, "PeakDb");
+        Finish();
+    }
+
+    private void Finish()
+    {
         HasStudentPoints = StudentPoints.Count > 0;
         HasMindmap = MindBranches.Count > 0;
-        HasData = teacher.Length > 0 || HasStudentPoints || DbPoints.Count > 0;
+        HasData = TeacherSummary.Length > 0 || Suggestions.Count > 0 || HasStudentPoints || DbPoints.Count > 0;
+        Raise(nameof(DbStatsText));
+    }
+
+    /// <summary>无当前会话时从最近一次导出的 md 还原总结，避免白屏。</summary>
+    private void LoadFromLatestExport()
+    {
+        try
+        {
+            var exporter = Ui.ResolveService("AiClassAssistant.Plugin.Services.Exporter");
+            var root = Ui.GetString(exporter, "", "ExportRoot");
+            if (root.Length == 0 || !Directory.Exists(root)) return;
+            var file = Directory.GetFiles(root, "*.md", SearchOption.AllDirectories)
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .FirstOrDefault();
+            if (file is null) return;
+            var markdown = File.ReadAllText(file);
+            Title = "课堂总结 · " + Path.GetFileName(Path.GetDirectoryName(file) ?? "历史课程");
+            Meta = $"历史记录 · {File.GetLastWriteTime(file):yyyy-MM-dd HH:mm}";
+            TeacherSummary = markdown;
+            ParseTeacherDetails(markdown, null);
+            ParseStudentSections(null, null);
+            ParseMindmap("", null);
+            foreach (var line in markdown.Split('\n'))
+            {
+                var text = line.Trim().TrimStart('-', '*', '•').Trim();
+                if (text.StartsWith("重点", StringComparison.Ordinal) || text.StartsWith("难点", StringComparison.Ordinal))
+                    StudentPoints.Add(text);
+            }
+            var dbLine = markdown.Split('\n').FirstOrDefault(l => l.Contains("平均", StringComparison.Ordinal) && l.Contains("dB", StringComparison.Ordinal));
+            if (dbLine is not null)
+            {
+                var start = dbLine.IndexOf("平均", StringComparison.Ordinal) + 2;
+                var digits = new string(dbLine.Skip(start).SkipWhile(c => !char.IsDigit(c))
+                    .TakeWhile(c => char.IsDigit(c) || c == '.').ToArray());
+                if (double.TryParse(digits, out var db)) AverageDb = db;
+            }
+            Finish();
+        }
+        catch
+        {
+            HasData = false;
+        }
     }
 
     private static string FirstNonEmpty(params string[] values) =>
@@ -608,11 +680,37 @@ public sealed class SummaryViewModel : INotifyPropertyChanged
 
     private static string BuildMeta(object? session)
     {
+        var lesson = Ui.Get(session, "Lesson");
         var className = Ui.GetString(session, "", "ClassName", "Class");
-        var range = Ui.GetString(session, "", "TimeRange");
-        var date = Ui.Get(session, "Date") is DateTime dt ? dt.ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd");
+        if (string.IsNullOrEmpty(className)) className = Ui.GetString(lesson, "", "ClassName");
+        var start = FormatLessonTime(Ui.Get(session, "StartTime", "Start"), Ui.Get(lesson, "Start"));
+        var end = FormatLessonTime(Ui.Get(session, "EndTime", "End"), Ui.Get(lesson, "End"));
+        var range = start.Length > 0 && end.Length > 0 ? $"{start}-{end}" : Ui.GetString(lesson, "", "TimeRange");
+        var date = Ui.Get(session, "StartTime") is DateTime dt ? dt.ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd");
         var parts = new[] { className, range, date }.Where(s => !string.IsNullOrWhiteSpace(s));
         return string.Join("  •  ", parts);
+    }
+
+    private static string FormatLessonTime(object? primary, object? fallback)
+    {
+        if (primary is DateTime dt) return dt.ToString("HH:mm");
+        if (primary is TimeSpan ts) return $"{ts.Hours:00}:{ts.Minutes:00}";
+        var text = primary?.ToString() ?? fallback?.ToString() ?? "";
+        return text.Length >= 5 ? text.Substring(0, 5) : text;
+    }
+
+    private void ParseStudentSections(object? keyPoints, object? difficulties)
+    {
+        foreach (var item in Ui.AsItems(keyPoints) ?? Array.Empty<object>())
+        {
+            var text = item?.ToString()?.Trim();
+            if (!string.IsNullOrWhiteSpace(text)) StudentPoints.Add("本节重点：" + text);
+        }
+        foreach (var item in Ui.AsItems(difficulties) ?? Array.Empty<object>())
+        {
+            var text = item?.ToString()?.Trim();
+            if (!string.IsNullOrWhiteSpace(text)) StudentPoints.Add("本节难点：" + text);
+        }
     }
 
     private void ParseTeacherDetails(string teacher, object? suggestions)
@@ -733,11 +831,16 @@ public sealed class CoursewareViewModel : INotifyPropertyChanged
         Raise(name);
     }
 
-    public CoursewareViewModel()
+    private readonly object? _settings;
+    public CoursewareViewModel(object? settings = null)
     {
-        foreach (var name in new[] { "语文", "数学", "英语", "物理", "化学", "生物", "历史", "地理", "政治" })
-            Subjects.Add(new SubjectItem { Name = name });
-        SelectedSubject = Subjects.FirstOrDefault(s => s.Name == "数学");
+        _settings = settings;
+        var configured = Ui.AsItems(Ui.Get(settings, "CoursewareSubjects"))?.OfType<string>().ToArray() ?? Array.Empty<string>();
+        var names = configured.Length > 0
+            ? configured
+            : new[] { "语文", "数学", "英语", "物理", "化学", "生物", "历史", "地理", "政治" };
+        foreach (var name in names) Subjects.Add(new SubjectItem { Name = name });
+        SelectedSubject = Subjects.FirstOrDefault(s => s.Name == "数学") ?? Subjects.FirstOrDefault();
     }
 
     public void AddFiles(IEnumerable<string> paths)
@@ -756,11 +859,12 @@ public sealed class CoursewareViewModel : INotifyPropertyChanged
         if (name.Length == 0 || Subjects.Any(s => s.Name == name)) return;
         var subject = new SubjectItem { Name = name };
         Subjects.Add(subject);
+        if (Ui.Get(_settings, "CoursewareSubjects") is IList<string> list) list.Add(name);
         SelectedSubject = subject;
         NewSubjectName = "";
     }
 
-    public void Upload()
+    public async Task UploadAsync()
     {
         if (Files.Count == 0)
         {
@@ -774,16 +878,40 @@ public sealed class CoursewareViewModel : INotifyPropertyChanged
             return;
         }
         var subject = SelectedSubject?.Name ?? "";
-        var count = 0;
-        foreach (var file in Files.Where(f => !f.IsDone))
+        var method = service.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .FirstOrDefault(m => m.Name == "SaveAsync" && m.GetParameters().Length >= 3 &&
+                                 m.GetParameters()[1].ParameterType == typeof(string) &&
+                                 m.GetParameters()[2].ParameterType == typeof(Stream));
+        if (method is null)
         {
-            Ui.Invoke(service, "Save", file.Path, subject);
-            Ui.Invoke(service, "Upload", file.Path, subject);
-            file.Progress = 100;
-            file.Status = "已完成";
-            count++;
+            StatusText = "课件服务暂不支持保存，请稍后重试。";
+            return;
         }
-        StatusText = count > 0 ? $"已提交 {count} 个课件，将按科目「{subject}」自动分类。" : "所有课件均已上传。";
+
+        var count = 0;
+        foreach (var file in Files.Where(f => !f.IsDone).ToArray())
+        {
+            try
+            {
+                file.Status = "上传中";
+                await using var stream = File.OpenRead(file.Path);
+                var args = method.GetParameters().Length == 4
+                    ? new object[] { subject, file.Name, stream, CancellationToken.None }
+                    : new object[] { subject, file.Name, stream };
+                if (method.Invoke(service, args) is Task<string> task)
+                {
+                    await task.ConfigureAwait(true);
+                }
+                file.Progress = 100;
+                file.Status = "已完成";
+                count++;
+            }
+            catch (Exception ex)
+            {
+                file.Status = "失败：" + ex.Message;
+            }
+        }
+        StatusText = count > 0 ? $"已保存 {count} 个课件，按科目「{subject}」自动分类。" : "没有成功上传的课件。";
     }
 }
 

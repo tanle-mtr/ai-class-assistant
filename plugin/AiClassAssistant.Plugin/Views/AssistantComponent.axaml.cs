@@ -40,7 +40,8 @@ public partial class AssistantComponent : ComponentBase
 
     private void OnExportClick(object? sender, RoutedEventArgs e)
     {
-        var exporter = IAppHost.TryGetService<Exporter>();
+        var assistant = IAppHost.TryGetService<AssistantService>();
+        var exporter = assistant?.Exporter ?? IAppHost.TryGetService<Exporter>();
         if (exporter is null)
         {
             WindowHelper.Hint("导出服务尚未就绪，请稍后重试。", this);
@@ -48,8 +49,12 @@ public partial class AssistantComponent : ComponentBase
         }
         try
         {
-            Ui.Invoke(exporter, "ExportLatest");
-            WindowHelper.Hint("已导出最近一节课的课堂资料。", this);
+            var session = assistant?.CurrentSession;
+            var files = session is not null
+                ? Ui.Invoke(exporter, "ExportSession", session)
+                : Ui.Invoke(exporter, "ExportUnclassified");
+            var count = (files as System.Collections.ICollection)?.Count ?? 0;
+            WindowHelper.Hint(count > 0 ? $"已导出 {count} 份课堂资料。" : "暂无可导出的课堂资料。", this);
         }
         catch (Exception ex)
         {
