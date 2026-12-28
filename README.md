@@ -5,7 +5,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-blue)
 ![.NET](https://img.shields.io/badge/.NET-8-blue)
 ![ClassIsland](https://img.shields.io/badge/ClassIsland-2.x-orange)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
 
 架构见 [`docs/插件版架构契约.md`](docs/插件版架构契约.md)；需求与视觉稿在 [`docs/`](docs/)。
 
